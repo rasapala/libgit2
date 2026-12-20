@@ -32,10 +32,18 @@ GIT_EXTERN(git_filter *) git_filter_lookup(const char *name);
 /** The "ident" filter */
 #define GIT_FILTER_IDENT "ident"
 
+/** The "lfs" filter */
+#define GIT_FILTER_LFS "lfs"
+
 /**
  * This is priority that the internal CRLF filter will be registered with
  */
 #define GIT_FILTER_CRLF_PRIORITY 0
+
+/**
+ * This is priority that the internal LFS filter will be registered with
+ */
+#define GIT_FILTER_LFS_PRIORITY 199
 
 /**
  * This is priority that the internal ident filter will be registered with
@@ -48,6 +56,57 @@ GIT_EXTERN(git_filter *) git_filter_lookup(const char *name);
  * checkin.  You do not have to use this, but it helps compatibility.
  */
 #define GIT_FILTER_DRIVER_PRIORITY 200
+
+/**
+ * Request cancellation of any in-progress or future Git LFS batch
+ * requests, object transfers, and retry waits performed by the built-in
+ * "lfs" filter, for the lifetime of the process (or until reset with a
+ * non-zero `value` of 0).
+ *
+ * Only available when libgit2 is built with the LFS feature (`USE_LFS`).
+ *
+ * @param value non-zero to request cancellation, 0 to clear it
+ */
+GIT_EXTERN(void) git_lfs_cancel_set(int value);
+
+/**
+ * Query whether cancellation of Git LFS operations has been requested
+ * via `git_lfs_cancel_set`.
+ *
+ * Only available when libgit2 is built with the LFS feature (`USE_LFS`).
+ *
+ * @return non-zero if cancellation has been requested, 0 otherwise
+ */
+GIT_EXTERN(int) git_lfs_cancel_get(void);
+
+/**
+ * Supply HTTP Basic auth credentials for the Git LFS batch API and object
+ * transfer requests performed by the built-in "lfs" filter.
+ *
+ * These requests are made over a dedicated cURL connection that does not
+ * go through libgit2's transport layer, so they are not reached by a
+ * `git_remote_callbacks` credentials callback configured on a clone or
+ * fetch. Use this function instead to authenticate against a private or
+ * gated LFS remote (for example, passing an access token as both
+ * `username` and `password`).
+ *
+ * The credentials apply process-wide to all subsequent LFS filter
+ * requests until changed or cleared with `git_lfs_credentials_clear`.
+ *
+ * Only available when libgit2 is built with the LFS feature (`USE_LFS`).
+ *
+ * @param username the username to authenticate with
+ * @param password the password to authenticate with
+ */
+GIT_EXTERN(void) git_lfs_credentials_set(const char *username, const char *password);
+
+/**
+ * Remove any credentials previously supplied with
+ * `git_lfs_credentials_set`.
+ *
+ * Only available when libgit2 is built with the LFS feature (`USE_LFS`).
+ */
+GIT_EXTERN(void) git_lfs_credentials_clear(void);
 
 /**
  * Create a new empty filter list
